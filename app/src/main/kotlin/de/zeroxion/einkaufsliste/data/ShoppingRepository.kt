@@ -104,7 +104,9 @@ class ShoppingRepository private constructor(private val file: File) {
 
     /** A recipe was renamed: its products on the list move to the new group name. */
     suspend fun renameRecipe(oldName: String, newName: String) = mutate { list ->
-        list.replaceAll { if (it.recipe == oldName) it.copy(recipe = newName) else it }
+        for (i in list.indices) {
+            if (list[i].recipe == oldName) list[i] = list[i].copy(recipe = newName)
+        }
     }
 
     /** Plus/minus button: steps the amount based on the current value (safe for fast taps). */
