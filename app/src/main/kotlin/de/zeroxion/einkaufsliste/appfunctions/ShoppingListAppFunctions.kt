@@ -108,7 +108,7 @@ abstract class BaseShoppingListAppFunctionService : AppFunctionService() {
         id = id,
         name = name,
         quantity = quantity,
-        category = category.label,
+        category = recipe?.let { "Rezept: $it" } ?: category.label,
         isChecked = checked,
     )
 }
@@ -122,7 +122,7 @@ data class ShoppingListEntry(
     val name: String,
     /** Amount with unit, e.g. "2 l" or "6". Null if no amount was given. */
     val quantity: String?,
-    /** Supermarket section, e.g. "Obst & Gemüse". */
+    /** Supermarket section, e.g. "Obst & Gemüse" – or "Rezept: Kartoffelsuppe" for recipe ingredients. */
     val category: String,
     /** True if the product was already bought (checked off). */
     val isChecked: Boolean,

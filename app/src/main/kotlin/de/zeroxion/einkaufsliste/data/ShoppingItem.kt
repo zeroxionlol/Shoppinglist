@@ -11,6 +11,8 @@ data class ShoppingItem(
     val checked: Boolean,
     val createdAt: Long,
     val checkedAt: Long? = null,
+    /** Name of the recipe this product was added for; such products are grouped under the recipe name. */
+    val recipe: String? = null,
 ) {
     /** True if nothing beyond "1 piece" was specified. */
     val isDefaultAmount: Boolean
@@ -37,6 +39,7 @@ data class ShoppingItem(
         put("checked", checked)
         put("createdAt", createdAt)
         put("checkedAt", checkedAt ?: JSONObject.NULL)
+        put("recipe", recipe ?: JSONObject.NULL)
     }
 
     companion object {
@@ -62,6 +65,7 @@ data class ShoppingItem(
                 checked = json.optBoolean("checked", false),
                 createdAt = json.optLong("createdAt", System.currentTimeMillis()),
                 checkedAt = if (json.isNull("checkedAt")) null else json.optLong("checkedAt"),
+                recipe = if (json.isNull("recipe")) null else json.optString("recipe").ifBlank { null },
             )
         }
     }

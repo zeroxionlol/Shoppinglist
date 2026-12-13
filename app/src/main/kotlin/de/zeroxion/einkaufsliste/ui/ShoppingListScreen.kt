@@ -92,6 +92,7 @@ import de.zeroxion.einkaufsliste.parsing.ItemParser
 import de.zeroxion.einkaufsliste.ui.components.CategoryHeader
 import de.zeroxion.einkaufsliste.ui.components.CheckedHeader
 import de.zeroxion.einkaufsliste.ui.components.EditItemSheet
+import de.zeroxion.einkaufsliste.ui.components.RecipeHeader
 import de.zeroxion.einkaufsliste.ui.components.ShoppingItemRow
 import de.zeroxion.einkaufsliste.ui.components.VoiceHelpSheet
 import de.zeroxion.einkaufsliste.ui.components.groupedShape
@@ -299,8 +300,12 @@ fun ShoppingListScreen(viewModel: ShoppingViewModel) {
             }
 
             state.groups.forEach { group ->
-                item(key = "header-${group.category.name}") {
-                    CategoryHeader(group.category, group.items.size, Modifier.animateItem())
+                item(key = "header-${group.key}") {
+                    if (group.recipe != null) {
+                        RecipeHeader(group.recipe, group.items.size, Modifier.animateItem())
+                    } else {
+                        CategoryHeader(group.category, group.items.size, Modifier.animateItem())
+                    }
                 }
                 itemsIndexed(group.items, key = { _, item -> item.id }) { index, item ->
                     ShoppingItemRow(
@@ -347,8 +352,8 @@ fun ShoppingListScreen(viewModel: ShoppingViewModel) {
         EditItemSheet(
             item = item,
             onDismiss = { editing = null },
-            onSave = { name, quantity, category ->
-                viewModel.update(item, name, quantity, category)
+            onSave = { name, quantity, category, recipe ->
+                viewModel.update(item, name, quantity, category, recipe)
                 editing = null
             },
             onDelete = {

@@ -75,8 +75,24 @@ fun groupedShape(index: Int, size: Int): Shape {
 
 fun Category.tint(): Color = Color(color)
 
+/** Colour of recipe groups on the list and in the recipe tab. */
+val RecipeColor = Color(0xFFE0782F)
+
+/** Products added for a recipe take the recipe colour, all others the colour of their section. */
+fun ShoppingItem.tint(): Color = if (recipe != null) RecipeColor else category.tint()
+
 @Composable
 fun CategoryHeader(category: Category, count: Int, modifier: Modifier = Modifier) {
+    GroupHeader(category.emoji, category.label, category.tint(), count, modifier)
+}
+
+@Composable
+fun RecipeHeader(recipe: String, count: Int, modifier: Modifier = Modifier) {
+    GroupHeader("🍲", recipe, RecipeColor, count, modifier)
+}
+
+@Composable
+private fun GroupHeader(emoji: String, label: String, tint: Color, count: Int, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -87,19 +103,21 @@ fun CategoryHeader(category: Category, count: Int, modifier: Modifier = Modifier
             modifier = Modifier
                 .size(32.dp)
                 .clip(CircleShape)
-                .background(category.tint().copy(alpha = 0.18f)),
+                .background(tint.copy(alpha = 0.18f)),
             contentAlignment = Alignment.Center,
         ) {
-            Text(category.emoji, style = MaterialTheme.typography.titleMedium)
+            Text(emoji, style = MaterialTheme.typography.titleMedium)
         }
         Spacer(Modifier.width(12.dp))
         Text(
-            text = category.label,
+            text = label,
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        CountBadge(count, category.tint())
+        CountBadge(count, tint)
     }
 }
 
@@ -222,7 +240,7 @@ fun ShoppingItemRow(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                CheckCircle(checked = item.checked, color = item.category.tint())
+                CheckCircle(checked = item.checked, color = item.tint())
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = item.name,
@@ -238,7 +256,7 @@ fun ShoppingItemRow(
                     AmountStepper(
                         amount = item.amount,
                         unit = item.unit,
-                        color = item.category.tint(),
+                        color = item.tint(),
                         onIncrease = {
                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             onIncrease()
@@ -249,7 +267,7 @@ fun ShoppingItemRow(
                         },
                     )
                 } else if (quantity != null) {
-                    QuantityPill(quantity, item.category.tint())
+                    QuantityPill(quantity, item.tint())
                 }
             }
         }

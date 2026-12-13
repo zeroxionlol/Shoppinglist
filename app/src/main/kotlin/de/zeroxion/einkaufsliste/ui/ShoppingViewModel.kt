@@ -20,8 +20,13 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** A group of open products in one supermarket section. */
-data class CategoryGroup(val category: Category, val items: List<ShoppingItem>)
+/**
+ * A group of open products: one supermarket section, or – if [recipe] is set – the ingredients
+ * that were added for that recipe.
+ */
+data class CategoryGroup(val category: Category, val items: List<ShoppingItem>, val recipe: String? = null) {
+    val key: String get() = if (recipe != null) "recipe-$recipe" else category.name
+}
 
 data class ShoppingUiState(
     val groups: List<CategoryGroup> = emptyList(),
@@ -49,9 +54,16 @@ class ShoppingViewModel(private val repository: ShoppingRepository) : ViewModel(
 
     val uiState: StateFlow<ShoppingUiState> = combine(repository.items, showChecked) { items, show ->
         val open = items.filter { !it.checked }
-        val groups = open.groupBy { it.category }
+        // Recipes first (the one added last on top), then the supermarket sections.
+        val recipeGroups = open.filter { it.recipe != null }
+            .groupBy { it.recipe!! }
+            .map { (recipe, list) -> CategoryGroup(Category.OTHER, list.sortedBy { it.createdAt }, recipe) }
+            .sortedByDescending { group -> group.items.maxOf { it.createdAt } }
+        val categoryGroups = open.filter { it.recipe == null }
+            .groupBy { it.category }
             .toSortedMap()
             .map { (category, list) -> CategoryGroup(category, list.sortedBy { it.createdAt }) }
+        val groups = recipeGroups + categoryGroups
         ShoppingUiState(
             groups = groups,
             checked = items.filter { it.checked }.sortedByDescending { it.checkedAt ?: 0L },
@@ -116,11 +128,12 @@ class ShoppingViewModel(private val repository: ShoppingRepository) : ViewModel(
     }
 
     /** [quantity] is free text like "500 g", "3" or "2 Packungen"; empty means 1 piece. */
-    fun update(item: ShoppingItem, name: String, quantity: String, category: Category) {
+    /** [recipe] keeps the product in its recipe group; null moves it into the supermarket section. */
+    fun update(item: ShoppingItem, name: String, quantity: String, category: Category, recipe: String?) {
         val parsed = Quantity.parse(quantity)
         val amount = parsed?.first ?: 1.0
         val unit = parsed?.second ?: quantity.trim().takeIf { parsed == null && it.isNotEmpty() && it.none(Char::isDigit) }
-        viewModelScope.launch { repository.update(item.id, name, amount, unit, category) }
+        viewModelScope.launch { repository.update(item.id, name, amount, unit, category, recipe) }
     }
 
     fun clearChecked() {
@@ -166,13 +179,19 @@ class ShoppingViewModel(private val repository: ShoppingRepository) : ViewModel(
         val state = uiState.value
         val sb = StringBuilder("🛒 Einkaufsliste\n")
         state.groups.forEach { group ->
-            sb.append("\n").append(group.category.emoji).append(' ').append(group.category.label).append('\n')
+            if (group.recipe != null) {
+                sb.append("\n").append(RECIPE_EMOJI).append(' ').append(group.recipe).append('\n')
+            } else {
+                sb.append("\n").append(group.category.emoji).append(' ').append(group.category.label).append('\n')
+            }
             group.items.forEach { sb.append("• ").append(it.displayText).append('\n') }
         }
         return sb.toString().trim()
     }
 
     companion object {
+        const val RECIPE_EMOJI = "🍲"
+
         val Factory = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY]!!

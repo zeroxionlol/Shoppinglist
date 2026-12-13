@@ -32,13 +32,16 @@ object Quantity {
         "scheibe" to "Scheibe", "scheiben" to "Scheibe", "stange" to "Stange", "stangen" to "Stange",
         "karton" to "Karton", "kartons" to "Karton", "schale" to "Schale", "schalen" to "Schale",
         "kopf" to "Kopf", "köpfe" to "Kopf", "laib" to "Laib", "dutzend" to "Dutzend",
+        // Recipe units
+        "tl" to "TL", "teelöffel" to "TL", "el" to "EL", "esslöffel" to "EL",
+        "prise" to "Prise", "prisen" to "Prise", "zehe" to "Zehe", "zehen" to "Zehe",
     )
 
     private val plurals = mapOf(
         "Packung" to "Packungen", "Paket" to "Pakete", "Flasche" to "Flaschen", "Dose" to "Dosen",
         "Glas" to "Gläser", "Tüte" to "Tüten", "Kiste" to "Kisten", "Rolle" to "Rollen",
         "Tafel" to "Tafeln", "Scheibe" to "Scheiben", "Stange" to "Stangen", "Karton" to "Kartons",
-        "Schale" to "Schalen", "Kopf" to "Köpfe",
+        "Schale" to "Schalen", "Kopf" to "Köpfe", "Prise" to "Prisen", "Zehe" to "Zehen",
     )
 
     fun canonicalUnit(word: String): String? = units[word.lowercase(de).trimEnd('.')]

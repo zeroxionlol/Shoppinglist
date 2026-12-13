@@ -34,13 +34,17 @@ class ShoppingRepository private constructor(private val file: File) {
         val count: Int get() = added.size + updated.size
     }
 
-    suspend fun add(parsed: List<ParsedItem>): AddResult = mutate { list ->
+    /**
+     * Adds products to the list. With [recipe] they are grouped under that recipe name and only merged with
+     * products of the same recipe – "Butter" for a recipe and "Butter" bought anyway stay two entries.
+     */
+    suspend fun add(parsed: List<ParsedItem>, recipe: String? = null): AddResult = mutate { list ->
         val added = mutableListOf<ShoppingItem>()
         val updated = mutableListOf<ShoppingItem>()
         val previous = mutableListOf<ShoppingItem>()
         val now = System.currentTimeMillis()
         for (p in parsed) {
-            val index = list.indexOfFirst { it.name.equals(p.name, ignoreCase = true) }
+            val index = list.indexOfFirst { it.recipe == recipe && it.name.equals(p.name, ignoreCase = true) }
             if (index >= 0) {
                 // Already known: put it back on the open list and take the new amount if one was given.
                 val existing = list[index]
@@ -62,6 +66,7 @@ class ShoppingRepository private constructor(private val file: File) {
                     category = Category.guess(p.name),
                     checked = false,
                     createdAt = now + added.size,
+                    recipe = recipe,
                 )
                 list += item
                 added += item
@@ -77,7 +82,14 @@ class ShoppingRepository private constructor(private val file: File) {
         }
     }
 
-    suspend fun update(id: String, name: String, amount: Double, unit: String?, category: Category) = mutate { list ->
+    suspend fun update(
+        id: String,
+        name: String,
+        amount: Double,
+        unit: String?,
+        category: Category,
+        recipe: String?,
+    ) = mutate { list ->
         val i = list.indexOfFirst { it.id == id }
         if (i >= 0 && name.isNotBlank()) {
             list[i] = list[i].copy(
@@ -85,8 +97,14 @@ class ShoppingRepository private constructor(private val file: File) {
                 amount = amount.coerceAtLeast(0.01),
                 unit = unit?.trim()?.ifBlank { null },
                 category = category,
+                recipe = recipe?.trim()?.ifBlank { null },
             )
         }
+    }
+
+    /** A recipe was renamed: its products on the list move to the new group name. */
+    suspend fun renameRecipe(oldName: String, newName: String) = mutate { list ->
+        list.replaceAll { if (it.recipe == oldName) it.copy(recipe = newName) else it }
     }
 
     /** Plus/minus button: steps the amount based on the current value (safe for fast taps). */

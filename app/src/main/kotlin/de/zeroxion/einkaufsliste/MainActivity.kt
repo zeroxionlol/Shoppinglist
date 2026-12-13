@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import de.zeroxion.einkaufsliste.pantry.data.PantryJson
 import de.zeroxion.einkaufsliste.pantry.reminders.Reminders
 import de.zeroxion.einkaufsliste.pantry.ui.PantryViewModel
+import de.zeroxion.einkaufsliste.recipes.ui.RecipesViewModel
 import de.zeroxion.einkaufsliste.ui.AppRoot
 import de.zeroxion.einkaufsliste.ui.AppTab
 import de.zeroxion.einkaufsliste.ui.ShoppingViewModel
@@ -21,6 +22,7 @@ class MainActivity : ComponentActivity() {
 
     private val viewModel: ShoppingViewModel by viewModels { ShoppingViewModel.Factory }
     private val pantryViewModel: PantryViewModel by viewModels { PantryViewModel.Factory }
+    private val recipesViewModel: RecipesViewModel by viewModels { RecipesViewModel.Factory }
 
     private val tab = mutableStateOf(AppTab.SHOPPING)
 
@@ -41,6 +43,7 @@ class MainActivity : ComponentActivity() {
                     onTabChange = { tab.value = it },
                     shoppingViewModel = viewModel,
                     pantryViewModel = pantryViewModel,
+                    recipesViewModel = recipesViewModel,
                     scanRequest = scanRequest.intValue,
                     onScanRequestHandled = { scanRequest.intValue = 0 },
                 )

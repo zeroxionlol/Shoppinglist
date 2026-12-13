@@ -55,13 +55,15 @@ import de.zeroxion.einkaufsliste.ui.theme.BrandGradient
 fun EditItemSheet(
     item: ShoppingItem,
     onDismiss: () -> Unit,
-    onSave: (name: String, quantity: String, category: Category) -> Unit,
+    onSave: (name: String, quantity: String, category: Category, recipe: String?) -> Unit,
     onDelete: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var name by remember(item.id) { mutableStateOf(item.name) }
     var quantity by remember(item.id) { mutableStateOf(item.quantity.orEmpty()) }
     var category by remember(item.id) { mutableStateOf(item.category) }
+    /** Recipe group of the product; null = sorted into its supermarket section. */
+    var recipe by remember(item.id) { mutableStateOf(item.recipe) }
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
@@ -95,10 +97,24 @@ fun EditItemSheet(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                item.recipe?.let { r ->
+                    FilterChip(
+                        selected = recipe != null,
+                        onClick = { recipe = r },
+                        label = { Text("🍲  $r") },
+                        shape = CircleShape,
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = RecipeColor.copy(alpha = 0.22f),
+                        ),
+                    )
+                }
                 Category.entries.forEach { c ->
                     FilterChip(
-                        selected = c == category,
-                        onClick = { category = c },
+                        selected = recipe == null && c == category,
+                        onClick = {
+                            category = c
+                            recipe = null
+                        },
                         label = { Text("${c.emoji}  ${c.label}") },
                         shape = CircleShape,
                         colors = FilterChipDefaults.filterChipColors(
@@ -121,7 +137,7 @@ fun EditItemSheet(
                     Text("Löschen")
                 }
                 Button(
-                    onClick = { onSave(name, quantity, category) },
+                    onClick = { onSave(name, quantity, category, recipe) },
                     enabled = name.isNotBlank(),
                     modifier = Modifier.weight(1f).height(52.dp),
                 ) {

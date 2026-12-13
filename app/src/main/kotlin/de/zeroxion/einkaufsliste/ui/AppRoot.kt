@@ -29,10 +29,12 @@ import de.zeroxion.einkaufsliste.pantry.ui.ExpiredColor
 import de.zeroxion.einkaufsliste.pantry.ui.PantryScreen
 import de.zeroxion.einkaufsliste.pantry.ui.PantryViewModel
 import de.zeroxion.einkaufsliste.pantry.ui.SoonColor
+import de.zeroxion.einkaufsliste.recipes.ui.RecipesScreen
+import de.zeroxion.einkaufsliste.recipes.ui.RecipesViewModel
 
-enum class AppTab { SHOPPING, PANTRY }
+enum class AppTab { SHOPPING, PANTRY, RECIPES }
 
-/** Two tabs: the shopping list and the pantry with best-before dates. */
+/** Three tabs: the shopping list, the pantry with best-before dates and the saved recipes. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AppRoot(
@@ -40,6 +42,7 @@ fun AppRoot(
     onTabChange: (AppTab) -> Unit,
     shoppingViewModel: ShoppingViewModel,
     pantryViewModel: PantryViewModel,
+    recipesViewModel: RecipesViewModel,
     scanRequest: Int,
     onScanRequestHandled: () -> Unit,
 ) {
@@ -63,6 +66,7 @@ fun AppRoot(
                 when (tab) {
                     AppTab.SHOPPING -> ShoppingListScreen(shoppingViewModel)
                     AppTab.PANTRY -> PantryScreen(pantryViewModel, scanRequest, onScanRequestHandled)
+                    AppTab.RECIPES -> RecipesScreen(recipesViewModel)
                 }
             }
         }
@@ -95,6 +99,12 @@ fun AppRoot(
                         }
                     },
                     label = { Text("Vorrat") },
+                )
+                NavigationBarItem(
+                    selected = tab == AppTab.RECIPES,
+                    onClick = { onTabChange(AppTab.RECIPES) },
+                    icon = { Icon(painterResource(R.drawable.ic_recipe), contentDescription = null) },
+                    label = { Text("Rezepte") },
                 )
             }
         }
