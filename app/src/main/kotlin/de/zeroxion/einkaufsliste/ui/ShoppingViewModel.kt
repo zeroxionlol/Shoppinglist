@@ -24,8 +24,13 @@ import kotlinx.coroutines.launch
  * A group of open products: one supermarket section, or – if [recipe] is set – the ingredients
  * that were added for that recipe.
  */
-data class CategoryGroup(val category: Category, val items: List<ShoppingItem>, val recipe: String? = null) {
-    val key: String get() = if (recipe != null) "recipe-$recipe" else category.name
+data class CategoryGroup(
+    val category: Category,
+    val items: List<ShoppingItem>,
+    val recipe: String? = null,
+    val collapsed: Boolean = false,
+) {
+    val key: String get() = groupKey(category, recipe)
 }
 
 data class ShoppingUiState(
@@ -48,11 +53,18 @@ data class UiMessage(
     val canUndo: Boolean get() = undo.isNotEmpty() || removeOnUndo.isNotEmpty()
 }
 
-class ShoppingViewModel(private val repository: ShoppingRepository) : ViewModel() {
+class ShoppingViewModel(
+    private val repository: ShoppingRepository,
+    private val collapsedGroups: CollapsedGroups,
+) : ViewModel() {
 
     private val showChecked = MutableStateFlow(true)
 
-    val uiState: StateFlow<ShoppingUiState> = combine(repository.items, showChecked) { items, show ->
+    val uiState: StateFlow<ShoppingUiState> = combine(
+        repository.items,
+        showChecked,
+        collapsedGroups.keys,
+    ) { items, show, collapsed ->
         val open = items.filter { !it.checked }
         // Recipes first (the one added last on top), then the supermarket sections.
         val recipeGroups = open.filter { it.recipe != null }
@@ -63,7 +75,7 @@ class ShoppingViewModel(private val repository: ShoppingRepository) : ViewModel(
             .groupBy { it.category }
             .toSortedMap()
             .map { (category, list) -> CategoryGroup(category, list.sortedBy { it.createdAt }) }
-        val groups = recipeGroups + categoryGroups
+        val groups = (recipeGroups + categoryGroups).map { it.copy(collapsed = it.key in collapsed) }
         ShoppingUiState(
             groups = groups,
             checked = items.filter { it.checked }.sortedByDescending { it.checkedAt ?: 0L },
@@ -72,6 +84,17 @@ class ShoppingViewModel(private val repository: ShoppingRepository) : ViewModel(
             showChecked = show,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ShoppingUiState())
+
+    init {
+        // A collapsed group opens when a product lands in it, so nothing new stays hidden.
+        viewModelScope.launch {
+            var before = repository.items.value
+            repository.items.collect { items ->
+                collapsedGroups.expand(groupsWithNewItems(before, items))
+                before = items
+            }
+        }
+    }
 
     private val _messages = Channel<UiMessage>(Channel.BUFFERED)
     val messages = _messages.receiveAsFlow()
@@ -162,6 +185,10 @@ class ShoppingViewModel(private val repository: ShoppingRepository) : ViewModel(
         showChecked.value = !showChecked.value
     }
 
+    fun toggleGroup(group: CategoryGroup) {
+        collapsedGroups.toggle(group.key, existing = uiState.value.groups.mapTo(HashSet()) { it.key })
+    }
+
     fun requestVoice() {
         _voiceRequested.value = true
     }
@@ -195,7 +222,7 @@ class ShoppingViewModel(private val repository: ShoppingRepository) : ViewModel(
         val Factory = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY]!!
-                ShoppingViewModel(ShoppingRepository.get(app))
+                ShoppingViewModel(ShoppingRepository.get(app), CollapsedGroups.get(app))
             }
         }
     }

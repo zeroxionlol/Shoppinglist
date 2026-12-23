@@ -301,12 +301,26 @@ fun ShoppingListScreen(viewModel: ShoppingViewModel) {
 
             state.groups.forEach { group ->
                 item(key = "header-${group.key}") {
+                    val onToggleGroup = { viewModel.toggleGroup(group) }
                     if (group.recipe != null) {
-                        RecipeHeader(group.recipe, group.items.size, Modifier.animateItem())
+                        RecipeHeader(
+                            recipe = group.recipe,
+                            count = group.items.size,
+                            expanded = !group.collapsed,
+                            onToggle = onToggleGroup,
+                            modifier = Modifier.animateItem(),
+                        )
                     } else {
-                        CategoryHeader(group.category, group.items.size, Modifier.animateItem())
+                        CategoryHeader(
+                            category = group.category,
+                            count = group.items.size,
+                            expanded = !group.collapsed,
+                            onToggle = onToggleGroup,
+                            modifier = Modifier.animateItem(),
+                        )
                     }
                 }
+                if (group.collapsed) return@forEach
                 itemsIndexed(group.items, key = { _, item -> item.id }) { index, item ->
                     ShoppingItemRow(
                         item = item,
