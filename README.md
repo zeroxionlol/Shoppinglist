@@ -10,6 +10,7 @@ Unten gibt es drei Reiter: **Einkaufsliste**, **Vorrat** und **Rezepte**.
 - **Listen einfügen** – Kopierten Text (z. B. aus WhatsApp) ins Eingabefeld einfügen oder ⋮ → *Aus Zwischenablage einfügen*: Jede Zeile wird ein eigener Eintrag.
 - **Plus/Minus** – Hinter jedem Produkt die Anzahl mit − und + einstellen (bei g/ml in 50er/100er-, bei kg/l in 1er-Schritten).
 - **Automatische Kategorien** – Produkte landen sortiert nach Supermarkt-Bereich (Obst & Gemüse, Milch & Käse, Getränke, …).
+- **Kategorien einklappen** – Auf die Überschrift einer Kategorie oder eines Rezepts tippen, um ihre Produkte aus- oder wieder einzublenden. Die App merkt sich das auch nach dem Schließen; kommt ein neues Produkt dazu, klappt die Kategorie von selbst wieder auf.
 - **Aus Gemini übernehmen** – Gemini z. B. nach Zutaten für ein Rezept fragen, Antwort über *Teilen → Einkaufsliste* schicken oder Text markieren → *Zur Einkaufsliste*.
 - **Gemini AppFunctions** – Die App stellt Gemini die Aktionen `addItems`, `getShoppingList`, `checkOffItem`, `removeItem` und `clearCheckedItems` bereit (Android 16+).
 - **Schnellzugriff** – App-Symbol lange drücken → *Per Sprache hinzufügen*.

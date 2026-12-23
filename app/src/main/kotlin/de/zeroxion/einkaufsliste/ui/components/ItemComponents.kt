@@ -82,21 +82,46 @@ val RecipeColor = Color(0xFFE0782F)
 fun ShoppingItem.tint(): Color = if (recipe != null) RecipeColor else category.tint()
 
 @Composable
-fun CategoryHeader(category: Category, count: Int, modifier: Modifier = Modifier) {
-    GroupHeader(category.emoji, category.label, category.tint(), count, modifier)
+fun CategoryHeader(
+    category: Category,
+    count: Int,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    GroupHeader(category.emoji, category.label, category.tint(), count, expanded, onToggle, modifier)
 }
 
 @Composable
-fun RecipeHeader(recipe: String, count: Int, modifier: Modifier = Modifier) {
-    GroupHeader("🍲", recipe, RecipeColor, count, modifier)
+fun RecipeHeader(
+    recipe: String,
+    count: Int,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    GroupHeader("🍲", recipe, RecipeColor, count, expanded, onToggle, modifier)
 }
 
+/** Header of a group; tapping it collapses or expands the products below. */
 @Composable
-private fun GroupHeader(emoji: String, label: String, tint: Color, count: Int, modifier: Modifier = Modifier) {
+private fun GroupHeader(
+    emoji: String,
+    label: String,
+    tint: Color,
+    count: Int,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val rotation by animateFloatAsState(if (expanded) 180f else 0f, label = "arrow")
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = 8.dp, end = 8.dp, top = 20.dp, bottom = 8.dp),
+            .padding(top = 12.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onToggle)
+            .padding(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -118,6 +143,12 @@ private fun GroupHeader(emoji: String, label: String, tint: Color, count: Int, m
             modifier = Modifier.weight(1f),
         )
         CountBadge(count, tint)
+        Spacer(Modifier.width(8.dp))
+        Icon(
+            Icons.Rounded.KeyboardArrowDown,
+            contentDescription = if (expanded) "Einklappen" else "Ausklappen",
+            modifier = Modifier.rotate(rotation),
+        )
     }
 }
 
