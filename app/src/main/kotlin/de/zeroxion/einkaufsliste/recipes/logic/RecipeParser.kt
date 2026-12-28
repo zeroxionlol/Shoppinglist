@@ -138,13 +138,13 @@ object RecipeParser {
             val b = m.groupValues[3].toDouble()
             if (b == 0.0) m.value else Quantity.formatNumber(Math.round((whole + a / b) * 100) / 100.0)
         }
-        .replace(Regex("(\\d*)\\s*([½¼¾⅓⅔])")) { m ->
+        .replace(Regex("(\\d*)\\s*([½¼¾⅓⅔⅕⅛])")) { m ->
             val decimals = fractions.getValue(m.groupValues[2])
             val whole = m.groupValues[1]
             if (whole.isEmpty()) m.value.replace(m.groupValues[2], "0,$decimals") else "$whole,$decimals"
         }
 
-    private val fractions = mapOf("½" to "5", "¼" to "25", "¾" to "75", "⅓" to "33", "⅔" to "67")
+    private val fractions = mapOf("½" to "5", "¼" to "25", "¾" to "75", "⅓" to "33", "⅔" to "67", "⅕" to "2", "⅛" to "13")
 
     private fun capitalize(text: String): String =
         text.replaceFirstChar { if (it.isLowerCase()) it.titlecase(de) else it.toString() }

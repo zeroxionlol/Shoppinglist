@@ -16,7 +16,7 @@ object Cookidoo {
 
     /** @return null if the page has no ingredients. @throws IOException if the page cannot be loaded. */
     suspend fun load(link: CookidooLink): CookidooRecipe? = withContext(Dispatchers.IO) {
-        CookidooParser.parsePage(getHtml(link.url))?.let { it.copy(name = link.name ?: it.name) }
+        CookidooParser.parsePage(getHtml(link.url))?.let { it.copy(name = link.name ?: it.name, url = link.url) }
     }
 
     private fun getHtml(url: String): String {

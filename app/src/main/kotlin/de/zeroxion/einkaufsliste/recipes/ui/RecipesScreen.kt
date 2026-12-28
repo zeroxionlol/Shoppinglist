@@ -1,7 +1,11 @@
 package de.zeroxion.einkaufsliste.recipes.ui
 
+import android.content.ActivityNotFoundException
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -168,8 +172,8 @@ fun RecipesScreen(viewModel: RecipesViewModel) {
             recipe = target.recipe,
             onImport = viewModel::importFromCookidoo,
             onDismiss = { editor = null },
-            onSave = { name, ingredients ->
-                viewModel.save(target.recipe, name, ingredients)
+            onSave = { name, ingredients, url ->
+                viewModel.save(target.recipe, name, ingredients, url)
                 editor = null
             },
             onDelete = target.recipe?.let { recipe ->
@@ -339,7 +343,29 @@ private fun RecipeCard(
                 Spacer(Modifier.width(10.dp))
                 Text(if (row.openOnList > 0) "Nochmal auf die Einkaufsliste" else "Auf die Einkaufsliste")
             }
+
+            row.recipe.url?.let { OpenCookidooButton(it) }
         }
+    }
+}
+
+/** Opens the recipe in the Cookidoo app or, if it is not installed, in the browser. */
+@Composable
+private fun OpenCookidooButton(url: String) {
+    val context = LocalContext.current
+    OutlinedButton(
+        onClick = {
+            try {
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            } catch (e: ActivityNotFoundException) {
+                Toast.makeText(context, "Keine App zum Öffnen gefunden", Toast.LENGTH_SHORT).show()
+            }
+        },
+        modifier = Modifier.fillMaxWidth().height(48.dp),
+    ) {
+        Icon(painterResource(R.drawable.ic_recipe), contentDescription = null, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(10.dp))
+        Text("Bei Cookidoo ansehen")
     }
 }
 
@@ -383,7 +409,7 @@ private fun RecipeEditorSheet(
     recipe: Recipe?,
     onImport: suspend (sharedText: String) -> CookidooImport,
     onDismiss: () -> Unit,
-    onSave: (name: String, ingredients: String) -> Unit,
+    onSave: (name: String, ingredients: String, url: String?) -> Unit,
     onDelete: (() -> Unit)?,
 ) {
     val context = LocalContext.current
@@ -393,6 +419,7 @@ private fun RecipeEditorSheet(
     val parsed = remember(text) { RecipeParser.parseIngredients(RecipeParser.splitLines(text)) }
 
     var showThermomix by rememberSaveable { mutableStateOf(false) }
+    var url by rememberSaveable(recipe?.id) { mutableStateOf(recipe?.url) }
     var lastImport by rememberSaveable { mutableStateOf("") }
 
     val paste: () -> Unit = {
@@ -445,6 +472,8 @@ private fun RecipeEditorSheet(
                 shape = CircleShape,
             )
 
+            url?.let { OpenCookidooButton(it) }
+
             if (parsed.isNotEmpty()) {
                 Text(
                     if (parsed.size == 1) "Erkannt: 1 Zutat" else "Erkannt: ${parsed.size} Zutaten",
@@ -469,7 +498,7 @@ private fun RecipeEditorSheet(
                     }
                 }
                 Button(
-                    onClick = { onSave(name, text) },
+                    onClick = { onSave(name, text, url) },
                     enabled = name.isNotBlank() && parsed.isNotEmpty(),
                     modifier = Modifier.weight(1f).height(52.dp),
                 ) {
@@ -486,8 +515,10 @@ private fun RecipeEditorSheet(
                 val lines = imported.ingredients.joinToString("\n")
                 name = imported.name
                 // Ingredients typed by hand stay; those of a previous import are replaced.
-                text = if (text.isBlank() || text == lastImport) lines else text.trimEnd() + "\n" + lines
-                lastImport = text
+                val typed = text.removeSuffix(lastImport).trimEnd()
+                text = if (typed.isEmpty()) lines else typed + "\n" + lines
+                lastImport = lines
+                url = imported.url
                 showThermomix = false
             },
             onDismiss = { showThermomix = false },

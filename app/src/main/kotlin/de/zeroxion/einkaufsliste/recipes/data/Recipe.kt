@@ -12,12 +12,15 @@ data class Recipe(
     val name: String,
     val ingredients: List<String>,
     val createdAt: Long,
+    /** Web page of the recipe (Cookidoo) to look up the preparation. */
+    val url: String? = null,
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("id", id)
         put("name", name)
         put("ingredients", JSONArray().apply { ingredients.forEach { put(it) } })
         put("createdAt", createdAt)
+        url?.let { put("url", it) }
     }
 
     companion object {
@@ -28,6 +31,7 @@ data class Recipe(
                 name = json.getString("name"),
                 ingredients = (0 until array.length()).map { array.optString(it) }.filter { it.isNotBlank() },
                 createdAt = json.optLong("createdAt", System.currentTimeMillis()),
+                url = json.optString("url").ifBlank { null },
             )
         }
     }
