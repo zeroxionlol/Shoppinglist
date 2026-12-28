@@ -50,11 +50,11 @@ class CookidooParserTest {
             <script>var x = {"recipeIngredient":["falsch"]};</script>
             <script type="application/ld+json">
             {"@context":"http://schema.org/","@type":"Recipe","name":"Käse &amp; Brot",
-             "recipeIngredient":["200 g K\u00e4se"," 1 - 2  Knoblauchzehen ","","1 Pck. Hefe"]}
+             "recipeIngredient":["200 g K\u00e4se"," 1 - 2  Knoblauchzehen ","","1 Pck. Hefe","1 &frac12; TL Zucker"]}
             </script></head><body></body></html>
         """.trimIndent()
         assertEquals(
-            CookidooRecipe("Käse & Brot", listOf("200 g Käse", "1 - 2 Knoblauchzehen", "1 Pck. Hefe")),
+            CookidooRecipe("Käse & Brot", listOf("200 g Käse", "1 - 2 Knoblauchzehen", "1 Pck. Hefe", "1 ½ TL Zucker")),
             CookidooParser.parsePage(html),
         )
     }

@@ -8,8 +8,8 @@ import org.json.JSONTokener
 /** A link to a recipe on Cookidoo; [name] is the dish if the shared text contained it. */
 data class CookidooLink(val name: String?, val url: String)
 
-/** Name and ingredient lines ("200 g Gouda") of a Cookidoo page. */
-data class CookidooRecipe(val name: String, val ingredients: List<String>)
+/** Name, ingredient lines ("200 g Gouda") and address of a Cookidoo page. */
+data class CookidooRecipe(val name: String, val ingredients: List<String>, val url: String? = null)
 
 /** Understands what the Cookidoo app shares and the recipe data in a Cookidoo page. */
 object CookidooParser {
@@ -63,8 +63,5 @@ object CookidooParser {
         else -> null
     }
 
-    private fun tidy(text: String): String = text
-        .replace("&nbsp;", " ").replace("&quot;", "\"").replace("&#39;", "'").replace("&amp;", "&")
-        .replace(whitespace, " ")
-        .trim()
+    private fun tidy(text: String): String = HtmlEntities.decode(text).replace(whitespace, " ").trim()
 }

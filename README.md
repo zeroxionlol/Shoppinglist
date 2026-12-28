@@ -36,7 +36,7 @@ Tipp für Samsung: In der App-Info unter *Akku* auf „Nicht eingeschränkt“ s
 ## Rezepte
 
 - **Rezept anlegen** – Unten rechts auf **+** tippen, Namen eingeben und die Zutaten, eine pro Zeile (z. B. `600 g Kartoffeln`). Die Zutatenliste lässt sich auch aus einer Rezept-App kopieren und einfügen; die App zeigt beim Tippen, welche Zutaten sie erkannt hat.
-- **Thermomix** – Im Fenster *Neues Rezept* auf **Thermomix** tippen und den geteilten Text oder Link aus Cookidoo einfügen. Name und Zutaten werden automatisch eingetragen und lassen sich vor dem Speichern noch ändern. Ein Cookidoo-Konto ist nicht nötig, nur eine Internetverbindung.
+- **Thermomix** – Im Fenster *Neues Rezept* auf **Thermomix** tippen und den geteilten Text oder Link aus Cookidoo einfügen. Name und Zutaten werden automatisch eingetragen und lassen sich vor dem Speichern noch ändern. Ein Cookidoo-Konto ist nicht nötig, nur eine Internetverbindung. Der Link wird mitgespeichert: **Bei Cookidoo ansehen** öffnet das Rezept zum Nachschlagen.
 - Erkannt werden u. a. `600 g Kartoffeln`, `Kartoffeln 600 g`, `¼ TL Pfeffer`, `1/2 Bund Petersilie`, `3 geh. TL Brühe` und `Möhren, in Würfeln (1 cm)` (Hinweise nach dem Komma und in Klammern fallen weg). Bei Spannen wie `1 - 2 Knoblauchzehen` zählt die größere Menge. Steht die Menge in einer eigenen Zeile unter der Zutat, wird sie ihr zugeordnet.
 - **Auf die Einkaufsliste** – Ein Tipp kopiert alle Zutaten auf die Liste. Dort stehen sie in einer eigenen Gruppe mit dem Rezeptnamen (🍲 Kartoffelsuppe) ganz oben – getrennt von Produkten, die sowieso auf der Liste stehen. Nochmal tippen setzt die Mengen zurück, statt sie zu verdoppeln.
 - Zutat in eine normale Kategorie verschieben: lange tippen → andere Kategorie wählen.
