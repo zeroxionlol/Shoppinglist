@@ -1,6 +1,7 @@
 package de.zeroxion.einkaufsliste.recipes.ui
 
 import android.content.ClipboardManager
+import android.content.Context
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -29,9 +30,11 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FloatingActionButton
@@ -50,6 +53,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberTopAppBarState
@@ -58,6 +62,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -77,9 +82,12 @@ import de.zeroxion.einkaufsliste.R
 import de.zeroxion.einkaufsliste.data.Quantity
 import de.zeroxion.einkaufsliste.parsing.ParsedItem
 import de.zeroxion.einkaufsliste.recipes.data.Recipe
+import de.zeroxion.einkaufsliste.recipes.logic.CookidooParser
+import de.zeroxion.einkaufsliste.recipes.logic.CookidooRecipe
 import de.zeroxion.einkaufsliste.recipes.logic.RecipeParser
 import de.zeroxion.einkaufsliste.ui.components.RecipeColor
 import de.zeroxion.einkaufsliste.ui.theme.BrandGradient
+import kotlinx.coroutines.launch
 
 /** Which recipe the editor shows; [recipe] == null means a new recipe. */
 private data class EditorTarget(val recipe: Recipe?)
@@ -158,6 +166,7 @@ fun RecipesScreen(viewModel: RecipesViewModel) {
     editor?.let { target ->
         RecipeEditorSheet(
             recipe = target.recipe,
+            onImport = viewModel::importFromCookidoo,
             onDismiss = { editor = null },
             onSave = { name, ingredients ->
                 viewModel.save(target.recipe, name, ingredients)
@@ -233,7 +242,8 @@ private fun EmptyRecipes(onCreate: () -> Unit) {
         Text("Noch keine Rezepte", style = MaterialTheme.typography.titleLarge)
         Text(
             "Tippe auf +, gib den Namen und die Zutaten ein – eine pro Zeile.\n" +
-                "Du kannst die Zutaten auch aus einer Rezept-App kopieren und einfügen.",
+                "Du kannst die Zutaten auch aus einer Rezept-App kopieren und einfügen\n" +
+                "oder ein Thermomix-Rezept per Cookidoo-Link übernehmen.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -371,6 +381,7 @@ private fun IngredientList(ingredients: List<ParsedItem>) {
 @Composable
 private fun RecipeEditorSheet(
     recipe: Recipe?,
+    onImport: suspend (sharedText: String) -> CookidooImport,
     onDismiss: () -> Unit,
     onSave: (name: String, ingredients: String) -> Unit,
     onDelete: (() -> Unit)?,
@@ -381,14 +392,11 @@ private fun RecipeEditorSheet(
     var text by rememberSaveable(recipe?.id) { mutableStateOf(recipe?.ingredients?.joinToString("\n").orEmpty()) }
     val parsed = remember(text) { RecipeParser.parseIngredients(RecipeParser.splitLines(text)) }
 
+    var showThermomix by rememberSaveable { mutableStateOf(false) }
+    var lastImport by rememberSaveable { mutableStateOf("") }
+
     val paste: () -> Unit = {
-        val clip = context.getSystemService(ClipboardManager::class.java)?.primaryClip
-            ?.takeIf { it.itemCount > 0 }
-            ?.getItemAt(0)
-            ?.coerceToText(context)
-            ?.toString()
-            .orEmpty()
-            .trim()
+        val clip = readClipboard(context)
         if (clip.isNotEmpty()) text = if (text.isBlank()) clip else text.trimEnd() + "\n" + clip
     }
 
@@ -402,6 +410,14 @@ private fun RecipeEditorSheet(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(if (recipe == null) "Neues Rezept" else "Rezept bearbeiten", style = MaterialTheme.typography.headlineSmall)
+            if (recipe == null) {
+                FilledTonalButton(
+                    onClick = { showThermomix = true },
+                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                ) {
+                    Text("Thermomix")
+                }
+            }
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it.replace("\n", " ") },
@@ -462,4 +478,108 @@ private fun RecipeEditorSheet(
             }
         }
     }
+
+    if (showThermomix) {
+        ThermomixDialog(
+            onImport = onImport,
+            onImported = { imported ->
+                val lines = imported.ingredients.joinToString("\n")
+                name = imported.name
+                // Ingredients typed by hand stay; those of a previous import are replaced.
+                text = if (text.isBlank() || text == lastImport) lines else text.trimEnd() + "\n" + lines
+                lastImport = text
+                showThermomix = false
+            },
+            onDismiss = { showThermomix = false },
+        )
+    }
 }
+
+/** Asks for the text or link shared from Cookidoo and loads the recipe as soon as it has been pasted. */
+@Composable
+private fun ThermomixDialog(
+    onImport: suspend (sharedText: String) -> CookidooImport,
+    onImported: (CookidooRecipe) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var input by rememberSaveable { mutableStateOf("") }
+    var loading by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    val load: () -> Unit = {
+        if (!loading) {
+            loading = true
+            error = null
+            scope.launch {
+                when (val result = onImport(input)) {
+                    is CookidooImport.Success -> onImported(result.recipe)
+                    is CookidooImport.Failure -> error = result.message
+                }
+                loading = false
+            }
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Thermomix-Rezept") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Tippe in Cookidoo beim Rezept auf „Teilen“, kopiere den Text und füge ihn hier ein.")
+                OutlinedTextField(
+                    value = input,
+                    onValueChange = { new ->
+                        // More than one new character at once: pasted, so there is nothing left to type.
+                        val pasted = new.length > input.length + 1
+                        input = new
+                        error = null
+                        if (pasted && CookidooParser.findLink(new) != null) load()
+                    },
+                    label = { Text("Link von Cookidoo") },
+                    placeholder = { Text("https://cookidoo.de/…") },
+                    enabled = !loading,
+                    isError = error != null,
+                    supportingText = error?.let { message -> { Text(message) } },
+                    maxLines = 5,
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                AssistChip(
+                    onClick = {
+                        val clip = readClipboard(context)
+                        if (clip.isNotEmpty()) {
+                            input = clip
+                            load()
+                        }
+                    },
+                    enabled = !loading,
+                    label = { Text("📋  Aus Zwischenablage einfügen") },
+                    shape = CircleShape,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = load, enabled = !loading && input.isNotBlank()) {
+                if (loading) {
+                    CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Lädt …")
+                } else {
+                    Text("Übernehmen")
+                }
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },
+    )
+}
+
+private fun readClipboard(context: Context): String =
+    context.getSystemService(ClipboardManager::class.java)?.primaryClip
+        ?.takeIf { it.itemCount > 0 }
+        ?.getItemAt(0)
+        ?.coerceToText(context)
+        ?.toString()
+        .orEmpty()
+        .trim()
