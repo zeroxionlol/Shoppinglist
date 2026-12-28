@@ -7,8 +7,11 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import de.zeroxion.einkaufsliste.data.ShoppingRepository
 import de.zeroxion.einkaufsliste.parsing.ParsedItem
+import de.zeroxion.einkaufsliste.recipes.data.Cookidoo
 import de.zeroxion.einkaufsliste.recipes.data.Recipe
 import de.zeroxion.einkaufsliste.recipes.data.RecipeRepository
+import de.zeroxion.einkaufsliste.recipes.logic.CookidooParser
+import de.zeroxion.einkaufsliste.recipes.logic.CookidooRecipe
 import de.zeroxion.einkaufsliste.recipes.logic.RecipeParser
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.SharingStarted
@@ -17,6 +20,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.io.IOException
 import java.util.Locale
 
 data class RecipeRow(
@@ -29,6 +33,11 @@ data class RecipeRow(
 data class RecipesUiState(val rows: List<RecipeRow> = emptyList())
 
 data class RecipeMessage(val text: String, val actionLabel: String? = null, val action: (() -> Unit)? = null)
+
+sealed interface CookidooImport {
+    data class Success(val recipe: CookidooRecipe) : CookidooImport
+    data class Failure(val message: String) : CookidooImport
+}
 
 class RecipesViewModel(
     private val repository: RecipeRepository,
@@ -52,6 +61,18 @@ class RecipesViewModel(
 
     private val _messages = Channel<RecipeMessage>(Channel.BUFFERED)
     val messages = _messages.receiveAsFlow()
+
+    /** Loads the recipe behind a link shared from Cookidoo (Thermomix). [sharedText] may contain more than the link. */
+    suspend fun importFromCookidoo(sharedText: String): CookidooImport {
+        val link = CookidooParser.findLink(sharedText)
+            ?: return CookidooImport.Failure("Darin steckt kein Link zu Cookidoo")
+        return try {
+            Cookidoo.load(link)?.let { CookidooImport.Success(it) }
+                ?: CookidooImport.Failure("Auf der Seite wurden keine Zutaten gefunden")
+        } catch (e: IOException) {
+            CookidooImport.Failure("Cookidoo ist nicht erreichbar. Prüfe den Link und die Internetverbindung.")
+        }
+    }
 
     /** Saves a new ([existing] == null) or changed recipe. [ingredientsText] has one ingredient per line. */
     fun save(existing: Recipe?, name: String, ingredientsText: String) {

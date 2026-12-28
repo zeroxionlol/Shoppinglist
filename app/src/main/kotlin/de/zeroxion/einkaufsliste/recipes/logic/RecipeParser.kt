@@ -11,6 +11,7 @@ import java.util.Locale
  * Understands the usual ways of writing ingredients:
  *  - "600 g Kartoffeln", "2 Zwiebeln", "1 Prise Salz", "¼ TL Pfeffer", "1/2 Bund Petersilie"
  *  - amount at the end, as in recipe apps: "Kartoffeln 600 g", "Möhren – 120 g", "Eier: 3"
+ *  - ranges: "1 - 2 Knoblauchzehen" -> 2, so that enough is bought
  *  - preparation notes are dropped: "Möhren, in Würfeln (1 cm)" -> "Möhren", "3 geh. TL Brühe" -> 3 TL Brühe
  *  - text copied from a recipe app where name, note and amount are separate lines
  *    ("Möhren" / "in Würfeln (1 cm)" / "120 g") becomes one product
@@ -25,6 +26,9 @@ object RecipeParser {
         "(?<!\\p{L})(?:geh\\.|gehäufte?[rnsm]?|gestr\\.|gestrichene?[rnsm]?|ca\\.|circa|etwa|knapp|reichlich)(?!\\p{L})\\s*",
         RegexOption.IGNORE_CASE,
     )
+
+    /** "1 - 2 Knoblauchzehen", "3–4 Prisen Pfeffer" – only at the start, "Mehl Type 405 – 500 g" is no range. */
+    private val leadingRange = Regex("^\\d+(?:[.,]\\d+)?\\s*[-–—]\\s*(?=\\d)")
 
     /** A comma that is not part of a number like "1,5". Everything after it is a preparation note. */
     private val noteComma = Regex("(?<!\\d),|,(?!\\d)")
@@ -106,7 +110,7 @@ object RecipeParser {
     private fun clean(line: String): String? {
         var text = normalizeFractions(line.trim())
         if (text.isEmpty() || text.endsWith(":")) return null
-        text = text.replace(bullet, "").replace(parentheses, " ").replace(fillerWords, "")
+        text = text.replace(bullet, "").replace(leadingRange, "").replace(parentheses, " ").replace(fillerWords, "")
         noteComma.find(text)?.let { text = text.substring(0, it.range.first) }
         text = text.replace(Regex("\\s+"), " ").trim().trimEnd('.', ';', '-', '–').trim()
         return text.ifEmpty { null }
@@ -126,18 +130,21 @@ object RecipeParser {
         return amount to unit
     }
 
+    /** "½" -> "0,5", "1/2" -> "0,5", "1 ½" and "1 1/2" -> "1,5" */
     private fun normalizeFractions(text: String): String = text
-        .replace(Regex("(\\d+)\\s*/\\s*(\\d+)")) { m ->
-            val a = m.groupValues[1].toDouble()
-            val b = m.groupValues[2].toDouble()
-            if (b == 0.0) m.value else Quantity.formatNumber(Math.round(a / b * 100) / 100.0)
+        .replace(Regex("(?:(\\d+)\\s+)?(\\d+)\\s*/\\s*(\\d+)")) { m ->
+            val whole = m.groupValues[1].toDoubleOrNull() ?: 0.0
+            val a = m.groupValues[2].toDouble()
+            val b = m.groupValues[3].toDouble()
+            if (b == 0.0) m.value else Quantity.formatNumber(Math.round((whole + a / b) * 100) / 100.0)
         }
-        .replace(Regex("(\\d)\\s*½")) { "${it.groupValues[1]},5" }
-        .replace("½", "0,5")
-        .replace("¼", "0,25")
-        .replace("¾", "0,75")
-        .replace("⅓", "0,33")
-        .replace("⅔", "0,67")
+        .replace(Regex("(\\d*)\\s*([½¼¾⅓⅔])")) { m ->
+            val decimals = fractions.getValue(m.groupValues[2])
+            val whole = m.groupValues[1]
+            if (whole.isEmpty()) m.value.replace(m.groupValues[2], "0,$decimals") else "$whole,$decimals"
+        }
+
+    private val fractions = mapOf("½" to "5", "¼" to "25", "¾" to "75", "⅓" to "33", "⅔" to "67")
 
     private fun capitalize(text: String): String =
         text.replaceFirstChar { if (it.isLowerCase()) it.titlecase(de) else it.toString() }
