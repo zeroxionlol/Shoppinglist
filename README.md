@@ -40,6 +40,7 @@ Tipp für Samsung: In der App-Info unter *Akku* auf „Nicht eingeschränkt“ s
 - Erkannt werden u. a. `600 g Kartoffeln`, `Kartoffeln 600 g`, `¼ TL Pfeffer`, `1/2 Bund Petersilie`, `3 geh. TL Brühe` und `Möhren, in Würfeln (1 cm)` (Hinweise nach dem Komma und in Klammern fallen weg). Bei Spannen wie `1 - 2 Knoblauchzehen` zählt die größere Menge. Steht die Menge in einer eigenen Zeile unter der Zutat, wird sie ihr zugeordnet.
 - **Auf die Einkaufsliste** – Ein Tipp kopiert alle Zutaten auf die Liste. Dort stehen sie in einer eigenen Gruppe mit dem Rezeptnamen (🍲 Kartoffelsuppe) ganz oben – getrennt von Produkten, die sowieso auf der Liste stehen. Nochmal tippen setzt die Mengen zurück, statt sie zu verdoppeln.
 - Zutat in eine normale Kategorie verschieben: lange tippen → andere Kategorie wählen.
+- **Notiz** – Im Rezept lässt sich eine eigene Notiz speichern (z. B. „Beim nächsten Mal weniger Salz“). Sie steht auf der Rezeptkarte, eingeklappt in einer Zeile, aufgeklappt vollständig.
 - Rezept antippen klappt die Zutaten mit Mengen auf, ✏️ bearbeitet oder löscht es. Wird ein Rezept umbenannt, wandern seine Zutaten auf der Liste mit.
 
 ## Installieren

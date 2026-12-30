@@ -16,6 +16,18 @@ class RecipeJsonTest {
     }
 
     @Test
+    fun noteIsStored() {
+        val recipe = Recipe("1", "Suppe", listOf("2 Zwiebeln"), 5L, note = "Weniger Salz\nReicht für 2 Tage")
+        assertEquals(recipe, Recipe.fromJson(JSONObject(recipe.toJson().toString())))
+    }
+
+    @Test
+    fun recipesWithoutNote() {
+        val old = JSONObject("""{"id":"1","name":"Suppe","ingredients":["2 Zwiebeln"],"createdAt":5}""")
+        assertNull(Recipe.fromJson(old).note)
+    }
+
+    @Test
     fun recipesWithoutLink() {
         val old = JSONObject("""{"id":"1","name":"Suppe","ingredients":["2 Zwiebeln"],"createdAt":5}""")
         assertNull(Recipe.fromJson(old).url)

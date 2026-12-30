@@ -172,8 +172,8 @@ fun RecipesScreen(viewModel: RecipesViewModel) {
             recipe = target.recipe,
             onImport = viewModel::importFromCookidoo,
             onDismiss = { editor = null },
-            onSave = { name, ingredients, url ->
-                viewModel.save(target.recipe, name, ingredients, url)
+            onSave = { name, ingredients, url, note ->
+                viewModel.save(target.recipe, name, ingredients, url, note)
                 editor = null
             },
             onDelete = target.recipe?.let { recipe ->
@@ -334,6 +334,8 @@ private fun RecipeCard(
                 )
             }
 
+            row.recipe.note?.let { RecipeNote(it, expanded) }
+
             FilledTonalButton(
                 onClick = onAddToList,
                 enabled = count > 0,
@@ -346,6 +348,28 @@ private fun RecipeCard(
 
             row.recipe.url?.let { OpenCookidooButton(it) }
         }
+    }
+}
+
+/** The user's note: one line while the card is collapsed, the whole text when it is expanded. */
+@Composable
+private fun RecipeNote(note: String, expanded: Boolean) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(RecipeColor.copy(alpha = 0.12f))
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+    ) {
+        Text("📝", style = MaterialTheme.typography.bodyMedium)
+        Spacer(Modifier.width(10.dp))
+        Text(
+            if (expanded) note else note.replace("\n", " "),
+            style = MaterialTheme.typography.bodyMedium,
+            maxLines = if (expanded) Int.MAX_VALUE else 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 
@@ -409,13 +433,14 @@ private fun RecipeEditorSheet(
     recipe: Recipe?,
     onImport: suspend (sharedText: String) -> CookidooImport,
     onDismiss: () -> Unit,
-    onSave: (name: String, ingredients: String, url: String?) -> Unit,
+    onSave: (name: String, ingredients: String, url: String?, note: String) -> Unit,
     onDelete: (() -> Unit)?,
 ) {
     val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var name by rememberSaveable(recipe?.id) { mutableStateOf(recipe?.name.orEmpty()) }
     var text by rememberSaveable(recipe?.id) { mutableStateOf(recipe?.ingredients?.joinToString("\n").orEmpty()) }
+    var note by rememberSaveable(recipe?.id) { mutableStateOf(recipe?.note.orEmpty()) }
     val parsed = remember(text) { RecipeParser.parseIngredients(RecipeParser.splitLines(text)) }
 
     var showThermomix by rememberSaveable { mutableStateOf(false) }
@@ -472,6 +497,18 @@ private fun RecipeEditorSheet(
                 shape = CircleShape,
             )
 
+            OutlinedTextField(
+                value = note,
+                onValueChange = { note = it },
+                label = { Text("Notiz") },
+                placeholder = { Text("z. B. Beim nächsten Mal weniger Salz") },
+                minLines = 2,
+                maxLines = 8,
+                shape = RoundedCornerShape(16.dp),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                modifier = Modifier.fillMaxWidth(),
+            )
+
             url?.let { OpenCookidooButton(it) }
 
             if (parsed.isNotEmpty()) {
@@ -498,7 +535,7 @@ private fun RecipeEditorSheet(
                     }
                 }
                 Button(
-                    onClick = { onSave(name, text, url) },
+                    onClick = { onSave(name, text, url, note) },
                     enabled = name.isNotBlank() && parsed.isNotEmpty(),
                     modifier = Modifier.weight(1f).height(52.dp),
                 ) {

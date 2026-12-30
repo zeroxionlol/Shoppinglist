@@ -20,13 +20,19 @@ class RecipeRepository private constructor(private val file: File) {
     val recipes: StateFlow<List<Recipe>> = _recipes.asStateFlow()
 
     /** Creates a new recipe ([id] == null) or changes an existing one. Returns the saved recipe. */
-    suspend fun save(id: String?, name: String, ingredients: List<String>, url: String?): Recipe = mutate { list ->
+    suspend fun save(
+        id: String?,
+        name: String,
+        ingredients: List<String>,
+        url: String?,
+        note: String?,
+    ): Recipe = mutate { list ->
         val i = if (id == null) -1 else list.indexOfFirst { it.id == id }
         if (i >= 0) {
-            list[i] = list[i].copy(name = name.trim(), ingredients = ingredients, url = url)
+            list[i] = list[i].copy(name = name.trim(), ingredients = ingredients, url = url, note = note)
             list[i]
         } else {
-            Recipe(UUID.randomUUID().toString(), name.trim(), ingredients, System.currentTimeMillis(), url)
+            Recipe(UUID.randomUUID().toString(), name.trim(), ingredients, System.currentTimeMillis(), url, note)
                 .also { list += it }
         }
     }

@@ -75,12 +75,12 @@ class RecipesViewModel(
     }
 
     /** Saves a new ([existing] == null) or changed recipe. [ingredientsText] has one ingredient per line. */
-    fun save(existing: Recipe?, name: String, ingredientsText: String, url: String?) {
+    fun save(existing: Recipe?, name: String, ingredientsText: String, url: String?, note: String) {
         val lines = RecipeParser.splitLines(ingredientsText)
         val newName = name.trim()
         if (newName.isEmpty()) return
         viewModelScope.launch {
-            repository.save(existing?.id, newName, lines, url)
+            repository.save(existing?.id, newName, lines, url, note.trim().ifEmpty { null })
             // Products already on the list move along with a renamed recipe.
             if (existing != null && existing.name != newName) shopping.renameRecipe(existing.name, newName)
         }
