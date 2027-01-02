@@ -35,7 +35,7 @@ data class ShoppingItem(
         put("name", name)
         put("amount", amount)
         put("unit", unit ?: JSONObject.NULL)
-        put("category", category.name)
+        put("category", category.id)
         put("checked", checked)
         put("createdAt", createdAt)
         put("checkedAt", checkedAt ?: JSONObject.NULL)
@@ -43,7 +43,7 @@ data class ShoppingItem(
     }
 
     companion object {
-        fun fromJson(json: JSONObject): ShoppingItem {
+        fun fromJson(json: JSONObject, customCategories: List<Category> = emptyList()): ShoppingItem {
             var amount = 1.0
             var unit: String? = null
             if (json.has("amount")) {
@@ -61,7 +61,7 @@ data class ShoppingItem(
                 name = json.getString("name"),
                 amount = amount,
                 unit = unit,
-                category = Category.fromName(json.optString("category")),
+                category = Category.fromId(json.optString("category"), customCategories),
                 checked = json.optBoolean("checked", false),
                 createdAt = json.optLong("createdAt", System.currentTimeMillis()),
                 checkedAt = if (json.isNull("checkedAt")) null else json.optLong("checkedAt"),

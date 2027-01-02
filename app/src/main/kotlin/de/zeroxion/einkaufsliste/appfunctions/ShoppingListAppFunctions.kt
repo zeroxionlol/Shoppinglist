@@ -59,7 +59,7 @@ abstract class BaseShoppingListAppFunctionService : AppFunctionService() {
     suspend fun getShoppingList(includeChecked: Boolean = false): List<ShoppingListEntry> =
         repository.items.value
             .filter { includeChecked || !it.checked }
-            .sortedWith(compareBy<ShoppingItem>({ it.checked }, { it.category.ordinal }, { it.createdAt }))
+            .sortedWith(compareBy<ShoppingItem>({ it.checked }, { it.category.order }, { it.createdAt }))
             .map { it.toEntry() }
 
     /**
