@@ -89,6 +89,7 @@ import androidx.appfunctions.AppFunctionManager
 import de.zeroxion.einkaufsliste.R
 import de.zeroxion.einkaufsliste.data.ShoppingItem
 import de.zeroxion.einkaufsliste.parsing.ItemParser
+import de.zeroxion.einkaufsliste.ui.components.CategoriesSheet
 import de.zeroxion.einkaufsliste.ui.components.CategoryHeader
 import de.zeroxion.einkaufsliste.ui.components.CheckedHeader
 import de.zeroxion.einkaufsliste.ui.components.EditItemSheet
@@ -112,6 +113,8 @@ fun ShoppingListScreen(viewModel: ShoppingViewModel) {
     var input by rememberSaveable { mutableStateOf("") }
     var editing by remember { mutableStateOf<ShoppingItem?>(null) }
     var showHelp by rememberSaveable { mutableStateOf(false) }
+    var showCategories by rememberSaveable { mutableStateOf(false) }
+    val customCategories by viewModel.customCategories.collectAsStateWithLifecycle()
     var menuOpen by remember { mutableStateOf(false) }
 
     // ---- Speech recognition (Google / Samsung speech service of the phone) ----
@@ -242,6 +245,13 @@ fun ShoppingListScreen(viewModel: ShoppingViewModel) {
                                 },
                             )
                             DropdownMenuItem(
+                                text = { Text("Eigene Kategorien") },
+                                onClick = {
+                                    menuOpen = false
+                                    showCategories = true
+                                },
+                            )
+                            DropdownMenuItem(
                                 text = { Text("Erledigte entfernen") },
                                 enabled = state.checkedCount > 0,
                                 onClick = {
@@ -365,6 +375,8 @@ fun ShoppingListScreen(viewModel: ShoppingViewModel) {
     editing?.let { item ->
         EditItemSheet(
             item = item,
+            customCategories = customCategories,
+            onCreateCategory = { viewModel.saveCategory(it) },
             onDismiss = { editing = null },
             onSave = { name, quantity, category, recipe ->
                 viewModel.update(item, name, quantity, category, recipe)
@@ -373,6 +385,19 @@ fun ShoppingListScreen(viewModel: ShoppingViewModel) {
             onDelete = {
                 viewModel.delete(item)
                 editing = null
+            },
+        )
+    }
+
+    if (showCategories) {
+        CategoriesSheet(
+            categories = customCategories,
+            onDismiss = { showCategories = false },
+            onSave = { viewModel.saveCategory(it) },
+            onDelete = {
+                // Close the sheet, otherwise it would cover the message with the undo button.
+                showCategories = false
+                viewModel.deleteCategory(it)
             },
         )
     }

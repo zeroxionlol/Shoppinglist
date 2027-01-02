@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /** Identifies a group on the list: a supermarket section or – if [recipe] is set – a recipe. */
 fun groupKey(category: Category, recipe: String?): String =
-    if (recipe != null) "recipe-$recipe" else category.name
+    if (recipe != null) "recipe-$recipe" else category.id
 
 private val ShoppingItem.groupKey: String get() = groupKey(category, recipe)
 

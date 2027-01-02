@@ -49,8 +49,10 @@ data class UiMessage(
     val text: String,
     val undo: List<ShoppingItem> = emptyList(),
     val removeOnUndo: List<String> = emptyList(),
+    /** A deleted section and the ids of the products that were in it. */
+    val undoCategory: Pair<Category, List<String>>? = null,
 ) {
-    val canUndo: Boolean get() = undo.isNotEmpty() || removeOnUndo.isNotEmpty()
+    val canUndo: Boolean get() = undo.isNotEmpty() || removeOnUndo.isNotEmpty() || undoCategory != null
 }
 
 class ShoppingViewModel(
@@ -73,8 +75,8 @@ class ShoppingViewModel(
             .sortedByDescending { group -> group.items.maxOf { it.createdAt } }
         val categoryGroups = open.filter { it.recipe == null }
             .groupBy { it.category }
-            .toSortedMap()
             .map { (category, list) -> CategoryGroup(category, list.sortedBy { it.createdAt }) }
+            .sortedBy { it.category.order }
         val groups = (recipeGroups + categoryGroups).map { it.copy(collapsed = it.key in collapsed) }
         ShoppingUiState(
             groups = groups,
@@ -84,6 +86,9 @@ class ShoppingViewModel(
             showChecked = show,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ShoppingUiState())
+
+    /** The sections the user created. */
+    val customCategories: StateFlow<List<Category>> = repository.customCategories
 
     init {
         // A collapsed group opens when a product lands in it, so nothing new stays hidden.
@@ -178,7 +183,24 @@ class ShoppingViewModel(
     }
 
     fun undo(message: UiMessage) {
-        viewModelScope.launch { repository.restore(message.undo, message.removeOnUndo) }
+        viewModelScope.launch {
+            message.undoCategory?.let { (category, itemIds) -> repository.restoreCategory(category, itemIds) }
+            if (message.undo.isNotEmpty() || message.removeOnUndo.isNotEmpty()) {
+                repository.restore(message.undo, message.removeOnUndo)
+            }
+        }
+    }
+
+    /** Creates a section of the user or saves the changes to it. */
+    fun saveCategory(category: Category) {
+        viewModelScope.launch { repository.saveCategory(category) }
+    }
+
+    fun deleteCategory(category: Category) {
+        viewModelScope.launch {
+            val itemIds = repository.deleteCategory(category.id)
+            _messages.send(UiMessage("Kategorie „${category.label}“ gelöscht", undoCategory = category to itemIds))
+        }
     }
 
     fun toggleShowChecked() {

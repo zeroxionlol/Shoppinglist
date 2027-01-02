@@ -20,7 +20,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -54,6 +56,8 @@ import de.zeroxion.einkaufsliste.ui.theme.BrandGradient
 @Composable
 fun EditItemSheet(
     item: ShoppingItem,
+    customCategories: List<Category>,
+    onCreateCategory: (Category) -> Unit,
     onDismiss: () -> Unit,
     onSave: (name: String, quantity: String, category: Category, recipe: String?) -> Unit,
     onDelete: () -> Unit,
@@ -64,6 +68,7 @@ fun EditItemSheet(
     var category by remember(item.id) { mutableStateOf(item.category) }
     /** Recipe group of the product; null = sorted into its supermarket section. */
     var recipe by remember(item.id) { mutableStateOf(item.recipe) }
+    var creatingCategory by remember(item.id) { mutableStateOf(false) }
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
@@ -108,9 +113,9 @@ fun EditItemSheet(
                         ),
                     )
                 }
-                Category.entries.forEach { c ->
+                Category.all(customCategories).forEach { c ->
                     FilterChip(
-                        selected = recipe == null && c == category,
+                        selected = recipe == null && c.id == category.id,
                         onClick = {
                             category = c
                             recipe = null
@@ -122,6 +127,14 @@ fun EditItemSheet(
                         ),
                     )
                 }
+                AssistChip(
+                    onClick = { creatingCategory = true },
+                    label = { Text("Neue Kategorie") },
+                    leadingIcon = {
+                        Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                    },
+                    shape = CircleShape,
+                )
             }
             Row(
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
@@ -145,6 +158,20 @@ fun EditItemSheet(
                 }
             }
         }
+    }
+
+    if (creatingCategory) {
+        CategoryDialog(
+            category = null,
+            customCategories = customCategories,
+            onDismiss = { creatingCategory = false },
+            onSave = { created ->
+                creatingCategory = false
+                onCreateCategory(created)
+                category = created
+                recipe = null
+            },
+        )
     }
 }
 
